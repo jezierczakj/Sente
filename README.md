@@ -51,4 +51,4 @@ Aktualizuje istniejącą bazę danych na podstawie skryptów SQL.
 Eksportuje metadane bazy danych do plików SQL.
 
 **Status:**  
-🚧 Niezaimplementowana, ze względu na duże trudności ze znalezieniem jakichkolwiek informacji na ten temat, zarówno w internecie jak i przy pomocy sztucznej inteligencji. Jedyne znalezione rozwiązanie uwzględniało użycie isql, jednak i to nie dało zamierzonych rezultatów. Testowana komenda extract nie działa w przypadku Firebird. 
+🚧 Niezaimplementowana, ze względu na duże trudności ze znalezieniem jakichkolwiek informacji na ten temat, zarówno w internecie jak i przy pomocy sztucznej inteligencji. Jedyne znalezione rozwiązanie uwzględniało użycie isql, jednak i to nie dało zamierzonych rezultatów. Testowana komenda extract nie działa w przypadku Firebird. Przy ograniczonej ilości danych najsensowniejszym działaniem wydaje się manualny eksport z użyciem IBExpert.
