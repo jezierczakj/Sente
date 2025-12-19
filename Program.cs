@@ -166,11 +166,48 @@ namespace DbMetaTool
         /// </summary>
         public static void UpdateDatabase(string connectionString, string scriptsDirectory)
         {
-            // TODO:
-            // 1) Połącz się z bazą danych przy użyciu connectionString.
-            // 2) Wykonaj skrypty z katalogu scriptsDirectory (tylko obsługiwane elementy).
-            // 3) Zadbaj o poprawną kolejność i bezpieczeństwo zmian.
-            throw new NotImplementedException();
+            var files = Directory.GetFiles(scriptsDirectory, "*.sql");
+            var scripts = new List<string>();
+
+            foreach (var file in files)
+            {
+                scripts.Add(File.ReadAllText(file));
+            }
+
+            var alterTableScripts = scripts.Where(x => x.Replace(" ", "").Contains("ALTERTABLE", StringComparison.InvariantCultureIgnoreCase));
+            var alterProcedureScripts = scripts.Where(x =>
+                x.Replace(" ", "").Contains("ALTERPROCEDURE", StringComparison.InvariantCultureIgnoreCase) ||
+                x.Replace(" ", "").Contains("CREATEORALTERPROCEDURE", StringComparison.InvariantCultureIgnoreCase));
+            var alterDomainScripts = scripts.Where(x => x.Replace(" ", "").Contains("ALTERDOMAIN", StringComparison.InvariantCultureIgnoreCase));
+
+            var sortedScripts = new List<string>();
+            sortedScripts.AddRange(alterDomainScripts);
+            sortedScripts.AddRange(alterTableScripts);
+            sortedScripts.AddRange(alterProcedureScripts);
+
+            var connection = new FbConnection(connectionString);
+            connection.Open();
+
+            foreach (var script in sortedScripts)
+            {
+                try
+                {
+                    var command = new FbCommand(script, connection);
+                    command.ExecuteNonQuery();
+
+                    Console.WriteLine(script);
+                    Console.WriteLine("Success!");
+                    Console.WriteLine();
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine(script);
+                    Console.WriteLine($"Error: {ex.Message}");
+                    Console.WriteLine();
+                }
+            }
+
+            connection.Close();
         }
     }
 }
