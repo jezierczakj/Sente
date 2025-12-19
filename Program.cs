@@ -1,5 +1,10 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
+using FirebirdSql.Data.FirebirdClient;
+using FirebirdSql.Data.Isql;
+
 
 namespace DbMetaTool
 {
@@ -81,12 +86,67 @@ namespace DbMetaTool
         /// </summary>
         public static void BuildDatabase(string databaseDirectory, string scriptsDirectory)
         {
-            // TODO:
-            // 1) Utwórz pustą bazę danych FB 5.0 w katalogu databaseDirectory.
-            // 2) Wczytaj i wykonaj kolejno skrypty z katalogu scriptsDirectory
-            //    (tylko domeny, tabele, procedury).
-            // 3) Obsłuż błędy i wyświetl raport.
-            throw new NotImplementedException();
+            FbConnectionStringBuilder builder = new()
+            {
+                DataSource = "localhost",
+                UserID = "SYSDBA",
+                Password = "MASTERKEY",
+                Database = $@"{databaseDirectory}\database.fdb",
+                ServerType = FbServerType.Default
+            };
+
+            try
+            {
+                FbConnection.CreateDatabase(builder.ConnectionString);
+                Console.WriteLine("Database created!");
+                Console.WriteLine();
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error: {ex.Message}");
+                Console.WriteLine();
+            }
+
+            var files = Directory.GetFiles(scriptsDirectory, "*.sql");
+            var scripts = new List<string>();
+
+            foreach (var file in files)
+            {
+                scripts.Add(File.ReadAllText(file));
+            }
+
+            var createTableScripts = scripts.Where(x => x.Replace(" ", "").Contains("CREATETABLE", StringComparison.InvariantCultureIgnoreCase));
+            var createProcedureScripts = scripts.Where(x => x.Replace(" ", "").Contains("CREATEPROCEDURE", StringComparison.InvariantCultureIgnoreCase));
+            var createDomainScripts = scripts.Where(x => x.Replace(" ", "").Contains("CREATEDOMAIN", StringComparison.InvariantCultureIgnoreCase));
+
+            var sortedScripts = new List<string>();
+            sortedScripts.AddRange(createDomainScripts);
+            sortedScripts.AddRange(createTableScripts);
+            sortedScripts.AddRange(createProcedureScripts);
+
+            var connection = new FbConnection(builder.ConnectionString);
+            connection.Open();
+
+            foreach (var script in sortedScripts)
+            {
+                try
+                {
+                    var command = new FbCommand(script, connection);
+                    command.ExecuteNonQuery();
+
+                    Console.WriteLine(script);
+                    Console.WriteLine("Success!");
+                    Console.WriteLine();
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine(script);
+                    Console.WriteLine($"Error: {ex.Message}");
+                    Console.WriteLine();
+                }
+            }
+
+            connection.Close();
         }
 
         /// <summary>
